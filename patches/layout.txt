@@ -1,0 +1,53 @@
+# Layout edits: file | element | old position | new position [| old size | new size]
+# "Name=x y" in the old position edits attribute Name instead of position.
+# Coordinates are the game's 800x600 units. The wide view spans x = -133 .. 933.
+
+# Full-screen backgrounds
+UI/FixedBack.xml | Picture | 400 300 | 400 300 | 800 600 | 1068 600
+UI/Awards.xml | Picture | 400 300 | 400 300 | 800 600 | 1068 600
+UI/Credits.xml | Picture | 400 300 | 400 300 | 800 600 | 1068 600
+UI/HelpView.xml | pic | 400 300 | 400 300 | 800 600 | 1068 600
+UI/Load.xml | p | 400 300 | 400 300 | 800 600 | 1068 600
+UI/gameUI/farm.xml | Picture | 400 300 | 400 300 | 800 600 | 1068 600
+UI/gameUI/Manufacture.xml | Picture | 400 300 | 400 300 | 800 600 | 1068 600
+UI/gameUI/Market.xml | Picture | 400 300 | 400 300 | 800 600 | 1068 600
+
+# HUD bars
+UI/gameUI/GameMenu.xml | Picture | 400 550 | 400 550 | 800 100 | 1068 100
+UI/gameUI/GameMenu.xml | Picture | 400 22 | 400 22 | 800 46 | 1068 46
+
+# Top left
+UI/gameUI/GameMenu.xml | Picture | 88 17 | -45 17
+UI/gameUI/GameMenu.xml | Picture | 123 18 | -10 18
+UI/gameUI/GameMenu.xml | MainMenuButton | 36 18 | -97 18
+UI/gameUI/GameMenu.xml | MoneyText | 100 18 | -33 18
+UI/gameUI/GameMenu.xml | JournalButton | 200 18 | 67 18
+UI/gameUI/GameMenu.xml | WareLoadingSubstrain | 40 70 | -93 70
+UI/gameUI/GameMenu.xml | WareLoading | 40 70 | -93 70
+UI/gameUI/GameMenu.xml | WareLoadingLighter | 40 70 | -93 70
+UI/gameUI/GameMenu.xml | GameTimeText | 750 64 | 883 64
+
+# Farm, bottom corners
+UI/gameUI/farm.xml | SeedsBuyButton | 54 550 | -79 550
+UI/gameUI/farm.xml | SeedText | 54 587 | -79 587
+UI/gameUI/farm.xml | PostBox | 738 557 | 871 557
+
+# Buildings, bottom corners
+UI/gameUI/Manufacture.xml | CurrentBuildingPic | 70 550 | -63 550
+UI/gameUI/Manufacture.xml | UpgradeText | 190 588 | 57 588
+UI/gameUI/Manufacture.xml | DestroyButton | 150 563 | 17 563
+UI/gameUI/Manufacture.xml | UpgradeButton | 200 563 | 67 563
+UI/gameUI/Manufacture.xml | CurrentBuildingText | 160 517 | 27 517
+UI/gameUI/Manufacture.xml | BuildButton | 728 550 | 861 550
+UI/gameUI/Manufacture.xml | Text | 632 557 | 765 557
+
+# Panels that slide in from the left: park them outside the wide view
+UI/gameUI/WareDetail.xml | WareDetail | 70 250 | -50 250
+UI/gameUI/WareDetail.xml | WareDetail | HiddenPlace=-200 250 | -340 250
+UI/gameUI/FarmFieldTip.xml | FarmFieldTip | HiddenPlace=-200 280 | -340 280
+
+# Contracts in the top bar and new letters
+UI/gameUI/GameMenu.xml | Place | Place=704 18 | 837 18
+UI/gameUI/GameMenu.xml | Place | Place=512 18 | 645 18
+UI/gameUI/GameMenu.xml | Place | Place=318 18 | 451 18
+UI/gameUI/Farm/ContractLetterSlot.xml | ContractLetterSlot | AppearPosition=736 554 | 869 554

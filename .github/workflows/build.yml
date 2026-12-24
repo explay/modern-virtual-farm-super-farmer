@@ -1,0 +1,39 @@
+name: build
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write # create releases for version tags
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get compiler
+        shell: pwsh
+        run: |
+          $n = 'llvm-mingw-20261215-msvcrt-x86_64'
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$n.zip" -OutFile cc.zip
+          if ((Get-FileHash cc.zip).Hash -ne 'e390be04258b2d8b18d9c62b4cbdca0e91cc590201f4a3ecf0572a14d5c14278') { throw 'Bad compiler checksum' }
+          Expand-Archive cc.zip $env:RUNNER_TEMP
+          "CC=$env:RUNNER_TEMP\$n\bin\i686-w64-mingw32-gcc.exe" >> $env:GITHUB_ENV
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1 -CC $env:CC
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VirtualFarmWidescreen-Setup
+          path: dist/*.exe
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $hash = (Get-FileHash dist/VirtualFarmWidescreen-Setup.exe).Hash.ToLower()
+          gh release create $env:GITHUB_REF_NAME dist/VirtualFarmWidescreen-Setup.exe --title $env:GITHUB_REF_NAME --notes "SHA-256: $hash"
+          if ($LASTEXITCODE) { throw 'Release failed' }
