@@ -105,13 +105,13 @@ static double now_ms(void)
     return t.QuadPart * 1000.0 / f.QuadPart;
 }
 
-/* Is this quad one cell of an animation sheet? Text, icons and buttons are not. */
+/* Corners come as top left, top right, bottom left, bottom right.
+ * Is this quad one cell of an animation sheet? Text, icons and buttons are not. */
 static BOOL is_cell(const struct vtx *v)
 {
-    float du = fabsf(v[2].u - v[0].u) + fabsf(v[2].v - v[0].v), dv;
+    float du, dv;
     float x0 = v[0].x, x1 = x0, y0 = v[0].y, y1 = y0, u0 = v[0].u, u1 = u0, v0 = v[0].v, v1 = v0;
     int i, cols, rows;
-    if (du == 0) return FALSE;
     for (i = 1; i < 4; i++) {
         x0 = min(x0, v[i].x); x1 = max(x1, v[i].x); y0 = min(y0, v[i].y); y1 = max(y1, v[i].y);
         u0 = min(u0, v[i].u); u1 = max(u1, v[i].u); v0 = min(v0, v[i].v); v1 = max(v1, v[i].v);
@@ -127,8 +127,8 @@ static BOOL is_cell(const struct vtx *v)
 static float advance(void *tex, const struct vtx *v, double now, float *prev)
 {
     struct track *best = NULL, *old = &tracks[0];
-    float w = fabsf(v[2].x - v[0].x), h = fabsf(v[2].y - v[0].y), bd = 0, uv[8];
-    float cx = (v[0].x + v[2].x) / 2, cy = (v[0].y + v[2].y) / 2;
+    float w = fabsf(v[3].x - v[0].x), h = fabsf(v[3].y - v[0].y), bd = 0, uv[8];
+    float cx = (v[0].x + v[3].x) / 2, cy = (v[0].y + v[3].y) / 2;
     double t;
     int i;
     for (i = 0; i < 4; i++) { uv[2 * i] = v[i].u; uv[2 * i + 1] = v[i].v; }
@@ -150,7 +150,7 @@ static float advance(void *tex, const struct vtx *v, double now, float *prev)
     } else if (memcmp(best->cur, uv, sizeof uv)) {
         double took = now - best->changed;
         /* a mirrored sprite has turned around, that is not a frame step */
-        BOOL turned = (uv[4] - uv[0]) * (best->cur[4] - best->cur[0]) < 0;
+        BOOL turned = (uv[6] - uv[0]) * (best->cur[6] - best->cur[0]) < 0;
         best->length = turned ? 0 : took > 150 ? 100 : took;
         best->changed = now;
         memcpy(best->prev, best->cur, sizeof uv);
