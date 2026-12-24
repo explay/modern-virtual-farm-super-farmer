@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2
+
+- Sharper cleaned pictures that keep more of the original texture
+- New checkbox in the installer: cleaned pictures or the original graphics (command line: `/original-pictures`)
+
 ## 1.1
 
 - Cleaner pictures: characters, buildings, crops, buttons and backgrounds have less JPEG noise and smooth outlines, at twice the resolution

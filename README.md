@@ -19,12 +19,13 @@ file that uninstalling puts back. No other original file is changed.
 - **Full monitor resolution** in a borderless window, or a normal window of any size
 - **Your monitor's refresh rate**, paced evenly
 - **Smoother animation**: sprite frames are blended live while the game draws
-- **Cleaner pictures**: less JPEG noise and smooth outlines at twice the resolution, in the same art style (no AI)
+- **Cleaner pictures**: less JPEG noise and smooth outlines at twice the resolution, in the same art style (no AI). Optional: untick it in the installer to keep the original graphics
 - **Sharper text and smooth scaling** instead of blocky pixels
 - **Simple installer** that also uninstalls
 
 You need your own copy of the game; nothing from it is included here. The installer makes the wide and
-cleaned artwork on your PC from the files you already have. This can take a minute or more and needs about 200 MB of disk space.
+cleaned artwork on your PC from the files you already have. This can take a minute or more and needs about 250 MB of disk space.
+To switch between the cleaned and the original graphics later, run the installer again with the box ticked or unticked.
 
 ![Close-up of the original pictures and the cleaned ones](docs/closeup.jpg)
 

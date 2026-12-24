@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Modern Virtual Farm installer")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 class Packs : IDisposable
 {
@@ -53,9 +53,13 @@ class Packs : IDisposable
 static class Builder
 {
     const int Side = 134, Wide = 800 + 2 * Side;
+    static bool cleaner;
 
-    public static void Build(string game, Action<string> log)
+    static Img Improve(Img i) { return cleaner ? Enhance.Run(i) : i; }
+
+    public static void Build(string game, bool cleanPictures, Action<string> log)
     {
+        cleaner = cleanPictures;
         string data = Path.Combine(game, "Data"), target = Path.Combine(data, "widescreen.pack"), tmp = target + ".tmp";
         using (Packs p = new Packs(data))
         using (FileStream f = File.Create(tmp))
@@ -84,10 +88,10 @@ static class Builder
             log("HUD...");
             Img down = Art.Stretch(p.Image("UI/gameUI/panel_down.jng"),
                 new float[] { 0, 30, 214, 588, 770, 800 }, new float[] { 0, 30, 214 + Side, 588 + Side, Wide - 30, Wide }, Wide);
-            Add(z, "UI/gameUI/panel_down.jng", Art.Resize(Enhance.Run(down), 2048, 256, 0.2f).ToPng());
+            Add(z, "UI/gameUI/panel_down.jng", Art.Resize(Improve(down), 2048, 256, 0.2f).ToPng());
             Img up = Art.Stretch(p.Image("UI/gameUI/panel_up.jng"),
                 new float[] { 0, 30, 770, 800 }, new float[] { 0, 30, Wide - 30, Wide }, Wide);
-            Add(z, "UI/gameUI/panel_up.jng", Art.Resize(Enhance.Run(up), 2048, 128, 0.2f).ToPng());
+            Add(z, "UI/gameUI/panel_up.jng", Art.Resize(Improve(up), 2048, 128, 0.2f).ToPng());
 
             log("Fonts...");
             foreach (KeyValuePair<string, int> font in Fonts)
@@ -95,7 +99,7 @@ static class Builder
                 Img a = p.Image(font.Key);
                 Add(z, font.Key, Art.Resize(a, a.W * font.Value, a.H * font.Value, 1.5f).ToPng());
             }
-            Pictures(p, z, log);
+            if (cleaner) Pictures(p, z, log);
         }
         if (File.Exists(target)) File.Delete(target);
         File.Move(tmp, target);
@@ -151,7 +155,7 @@ static class Builder
         return o;
     }
 
-    static void Back(ZipArchive z, string name, Img i) { Add(z, name, Art.Resize(Enhance.Run(i), 2048, 1024, 0.2f).ToPng()); }
+    static void Back(ZipArchive z, string name, Img i) { Add(z, name, Art.Resize(Improve(i), 2048, 1024, 0.2f).ToPng()); }
 
     static Dictionary<string, string> Layout(Packs p)
     {
@@ -281,12 +285,12 @@ static class Program
         return File.Exists(p) && !Encoding.ASCII.GetString(File.ReadAllBytes(p)).Contains("widescreen.ini");
     }
 
-    static void Install(string dir, Action<string> log)
+    static void Install(string dir, bool cleanPictures, Action<string> log)
     {
         if (IsForeignDll(Path.Combine(dir, "d3d8.dll")))
             throw new InvalidOperationException("Another d3d8.dll is already in the game folder. Remove it first.");
         LargeMemory.Set(dir); // first, so a running game stops the installation before anything is written
-        Builder.Build(dir, log);
+        Builder.Build(dir, cleanPictures, log);
         File.WriteAllBytes(Path.Combine(dir, "d3d8.dll"), Builder.Resource("d3d8.dll"));
         string ini = Path.Combine(dir, "widescreen.ini");
         if (!File.Exists(ini)) File.WriteAllBytes(ini, Builder.Resource("widescreen.ini"));
@@ -307,13 +311,14 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        // Command line: setup.exe /install DIR | /uninstall DIR
-        if (args.Length == 2)
+        // Command line: setup.exe /install DIR [/original-pictures] | /uninstall DIR
+        bool original = args.Length == 3 && args[0] == "/install" && args[2] == "/original-pictures";
+        if (args.Length == 2 || original)
         {
             try
             {
                 if (!IsGame(args[1])) throw new DirectoryNotFoundException("Game not found in " + args[1]);
-                if (args[0] == "/install") Install(args[1], Console.WriteLine);
+                if (args[0] == "/install") Install(args[1], !original, Console.WriteLine);
                 else if (args[0] == "/uninstall") Uninstall(args[1]);
                 else return 2;
                 return 0;
@@ -328,27 +333,29 @@ static class Program
     class Window : Form
     {
         readonly TextBox path = new TextBox { Left = 12, Top = 32, Width = 380 };
-        readonly Label status = new Label { Left = 12, Top = 104, Width = 470, Height = 36 };
-        readonly Button install = new Button { Left = 12, Top = 66, Width = 120, Text = "Install" };
-        readonly Button remove = new Button { Left = 140, Top = 66, Width = 120, Text = "Uninstall" };
+        readonly Label status = new Label { Left = 12, Top = 128, Width = 470, Height = 36 };
+        readonly CheckBox clean = new CheckBox { Left = 14, Top = 62, Width = 468, Checked = true,
+            Text = "Cleaner, sharper pictures (untick to keep the original graphics)" };
+        readonly Button install = new Button { Left = 12, Top = 92, Width = 120, Text = "Install" };
+        readonly Button remove = new Button { Left = 140, Top = 92, Width = 120, Text = "Uninstall" };
 
         public Window()
         {
             Text = "Modern Virtual Farm";
-            ClientSize = new System.Drawing.Size(494, 146);
+            ClientSize = new System.Drawing.Size(494, 170);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             Button browse = new Button { Left = 400, Top = 30, Width = 82, Text = "Browse..." };
             Controls.AddRange(new Control[] { new Label { Left = 12, Top = 12, Width = 400, Text = "Game folder (with VirtualFarm.exe):" },
-                path, browse, install, remove, status });
+                path, browse, clean, install, remove, status });
             string here = AppDomain.CurrentDomain.BaseDirectory;
             if (IsGame(here)) path.Text = here;
             browse.Click += delegate
             {
                 using (FolderBrowserDialog d = new FolderBrowserDialog()) if (d.ShowDialog() == DialogResult.OK) path.Text = d.SelectedPath;
             };
-            install.Click += delegate { Run(delegate(string d) { Install(d, Report); }, "Installed. Start the game as usual."); };
+            install.Click += delegate { bool c = clean.Checked; Run(delegate(string d) { Install(d, c, Report); }, "Installed. Start the game as usual."); };
             remove.Click += delegate { Run(Uninstall, "Removed. The game is back to its original state."); };
         }
 
@@ -358,7 +365,7 @@ static class Program
         {
             string dir = path.Text.Trim();
             if (!IsGame(dir)) { status.Text = "VirtualFarm.exe was not found in this folder."; return; }
-            install.Enabled = remove.Enabled = false;
+            install.Enabled = remove.Enabled = clean.Enabled = false;
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 string msg = ok;
@@ -366,7 +373,7 @@ static class Program
                 catch (UnauthorizedAccessException) { msg = "Access denied. Close the game, or run this installer as administrator."; }
                 catch (IOException e) { msg = e.Message + " Close the game and try again."; }
                 catch (Exception e) { msg = e.Message; }
-                BeginInvoke((Action)delegate { status.Text = msg; install.Enabled = remove.Enabled = true; });
+                BeginInvoke((Action)delegate { status.Text = msg; install.Enabled = remove.Enabled = clean.Enabled = true; });
             });
         }
     }

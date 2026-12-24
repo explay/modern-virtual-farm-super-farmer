@@ -66,13 +66,17 @@ static class Enhance
         return ok;
     }
 
+    // How strong the brightness noise filter is, how much texture is kept at least, and how
+    // closely the enlarged picture has to match the original when seen at its old size.
+    const float LumaNoise = 2.5f, Keep = .45f, Match = .9f;
+
     static float[] Falloff(float sigma)
     {
         float[] t = new float[1024]; // differences in quarter steps
         for (int i = 0; i < t.Length; i++) { float d = i / 4f; t[i] = (float)Math.Exp(-d * d / (2 * sigma * sigma)); }
         return t;
     }
-    static readonly float[] LumaFall = Falloff(5), ChromaFall = Falloff(14);
+    static readonly float[] LumaFall = Falloff(LumaNoise), ChromaFall = Falloff(14);
 
     /// <summary>Bilateral filter guided by brightness. Colour is smoothed more, because JPEG
     /// stores it at half size. Busy texture such as grass and sand keeps its detail.</summary>
@@ -114,7 +118,7 @@ static class Enhance
         float[] act = Blur(res, w, h, 2.5f);
         for (int i = 0; i < n; i++)
         {
-            float keep = Math.Max(0, Math.Min(.75f, (act[i] - 1.2f) / 3));
+            float keep = Math.Max(Keep, Math.Min(.9f, (act[i] - 1.2f) / 3 + Keep));
             float l = fy[i] + (y[i] - fy[i]) * keep;
             c[0][i] = l + fr[i]; c[2][i] = l + fb[i];
             c[1][i] = l - (.299f * fr[i] + .114f * fb[i]) / .587f;
@@ -233,8 +237,23 @@ static class Enhance
                 float z = s[i] + (s[i] - bl[i]) * .95f;
                 r[i] = z < lo ? lo : z > hi ? hi : z;
             }
+            for (int pass = 0; pass < 2; pass++) Restore(r, src[c], w, h);
         }
         return o;
+    }
+
+    /// <summary>Brings back detail lost while enlarging: shrinks the result, compares it with
+    /// the source and adds the difference.</summary>
+    static void Restore(float[] big, float[] src, int w, int h)
+    {
+        float[] diff = new float[w * h];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+        {
+            int i = 4 * y * w + 2 * x;
+            diff[y * w + x] = src[y * w + x] - (big[i] + big[i + 1] + big[i + 2 * w] + big[i + 2 * w + 1]) / 4;
+        }
+        diff = Double(diff, w, h);
+        for (int i = 0; i < big.Length; i++) big[i] += Match * diff[i];
     }
 
     static float Sample(float[] s, int w, int h, float x, float y)
