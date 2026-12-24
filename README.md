@@ -26,6 +26,8 @@ file that uninstalling puts back. No other original file is changed.
 You need your own copy of the game; nothing from it is included here. The installer makes the wide and
 cleaned artwork on your PC from the files you already have. This can take a minute or more and needs about 200 MB of disk space.
 
+![Close-up of the original pictures and the cleaned ones](docs/closeup.jpg)
+
 ## Supported versions
 
 | Game | Language tested |
