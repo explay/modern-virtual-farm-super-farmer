@@ -1,61 +1,121 @@
-# Virtual Farm Widescreen
+# Modern Virtual Farm (Super Farmer)
 
-Unofficial widescreen and modern Windows mod for **Virtual Farm** (2008), also sold as **Super Farmer**.
+**Virtual Farm / Super Farmer widescreen fix, high resolution and high FPS mod for Windows 10 and Windows 11.**
 
-- **True 16:9 view.** The farm, buildings, market, menus and title screen extend further left and right. The picture is not stretched or cropped, and the HUD moves to the new corners.
-- **Borderless full screen** at your desktop resolution, or a window of any size.
-- **High frame rate**, matched to your monitor by default.
-- **Smoother animation.** Sprite frames are blended live while the game draws.
-- **Smooth scaling and larger font textures** for high resolutions.
-- **Original files stay untouched.** Uninstalling removes only what the mod added.
+Modern Virtual Farm makes the 2008 farm game **Virtual Farm** (Melesta, Alawar), sold in Poland as **Super Farmer**,
+run properly on current PCs: real widescreen, 1440p and 4K, your monitor's full refresh rate, smoother animation
+and sharper text.
 
-You need your own copy of the game. This repository contains no game files: the installer builds the wide artwork on your PC from the files you already have.
+It adds three files next to the game. The original files are never modified.
+
+[Website](https://explay.github.io/modern-virtual-farm-super-farmer/) | [Strona po polsku](https://explay.github.io/modern-virtual-farm-super-farmer/pl.html) | [Download](https://github.com/explay/modern-virtual-farm-super-farmer/releases/latest)
+
+![Original game compared with Modern Virtual Farm](docs/before-after.jpg)
+
+## What it does
+
+- **Real widescreen (16:9)**: more of the farm on both sides, nothing stretched, and the buttons moved to the new corners
+- **Full monitor resolution** in a borderless window, or a normal window of any size
+- **Your monitor's refresh rate**, paced evenly
+- **Smoother animation**: sprite frames are blended live while the game draws
+- **Sharper text and smooth scaling** instead of blocky pixels
+- **Simple installer** that also uninstalls
+
+You need your own copy of the game; nothing from it is included here. The installer makes the wide artwork on your
+PC from the files you already have.
+
+## Supported versions
+
+| Game | Language tested |
+|---|---|
+| Super Farmer (Virtual Farm) | Polish |
+
+Other releases of Virtual Farm may work, because the mod looks for known pieces of code instead of fixed addresses.
+With an unknown `VirtualFarm.exe` it leaves the game's code alone. Reports are welcome.
 
 ## Install
 
-1. Download `VirtualFarmWidescreen-Setup.exe` from Releases.
-2. Run it, choose the folder that contains `VirtualFarm.exe`, and click **Install**.
+1. Download `ModernVirtualFarm-Setup.exe` from [Releases](https://github.com/explay/modern-virtual-farm-super-farmer/releases/latest).
+2. Run it, choose the folder with `VirtualFarm.exe`, and click **Install**.
 3. Start the game as usual.
 
-To remove the mod, run the installer again and click **Uninstall**. Saves are never touched.
+If you used dgVoodoo or another Direct3D wrapper for this game, remove its `d3d8.dll` first.
 
-The installer is not code-signed, so Windows SmartScreen may warn about it. Each release lists its SHA-256 checksum, and you can build it yourself (see below).
+The installer is not signed, so Windows SmartScreen may show a warning. The SHA-256 checksum is in the release
+notes, and you can also build it yourself.
 
-From a command line: `VirtualFarmWidescreen-Setup.exe /install "C:\Path\To\Game"`, or `/uninstall` with the same path.
+From a command line: `ModernVirtualFarm-Setup.exe /install "C:\Games\Super Farmer"`, or `/uninstall` with the same path.
+
+## Uninstall
+
+Run the installer again and click **Uninstall**. Saves are not touched.
 
 ## Settings
 
-Edit `widescreen.ini` in the game folder.
+The game's own *full screen* option switches between borderless full screen and a window. The rest is in
+`widescreen.ini` in the game folder:
 
 | Setting | Default | Meaning |
-| --- | --- | --- |
-| `WindowWidth`, `WindowHeight` | 1280, 720 | Window size when full screen is off in the game options |
+|---|---|---|
+| `WindowWidth`, `WindowHeight` | 1280, 720 | Window size when full screen is off |
 | `FpsLimit` | -1 | -1 = monitor refresh rate, 0 = unlimited, or a number |
 | `VSync` | 0 | 1 = wait for vertical sync |
-| `SmoothScaling` | 1 | 0 = the game's own texture filter |
+| `SmoothScaling` | 1 | 0 = blocky pixels, as in the original |
 | `SmoothAnimation` | 1 | 0 = original frame-by-frame animation |
-| `Log` | 0 | 1 = write `widescreen.log` for bug reports |
+| `Log` | 0 | 1 = write `widescreen.log` |
 
-## Compatibility
+## Questions
 
-- Tested on Windows 11 with the Polish release (*Super Farmer*). Other releases may work, because the mod looks for known code patterns instead of fixed addresses. With an unknown `VirtualFarm.exe` the mod leaves the game's code alone.
-- The view is 16:9. Wider and narrower monitors get black bars.
-- It cannot be combined with another `d3d8.dll` mod, such as dgVoodoo or d3d8to9.
+**Does Virtual Farm / Super Farmer work on Windows 11?** Yes. This mod was made and tested on Windows 11, and it is
+meant for Windows 10 too.
 
-## How it works
+**How do I play Super Farmer in widescreen, 1440p or 4K?** Install the mod; it follows your desktop resolution.
 
-`d3d8.dll` is a small proxy in front of the Windows Direct3D 8 library. It widens the projection, handles the window, mouse and frame rate, and blends animation frames. `Data\widescreen.pack` holds the adjusted layout and artwork, which the game loads on top of its own packs.
+**What about 16:10, ultrawide or 4:3 monitors?** The picture stays 16:9, with black bars.
 
-## Build
+**Moving characters look a little blurry?** That is the animation blending. Set `SmoothAnimation=0` to turn it off.
 
-Needs Windows, .NET Framework 4.8 and [llvm-mingw](https://github.com/mstorsjo/llvm-mingw).
+**Where can I get the game?** This project cannot help with that; you need your own copy.
+
+## Reporting a problem
+
+Set `Log=1` in `widescreen.ini`, repeat the problem, and
+[open an issue](https://github.com/explay/modern-virtual-farm-super-farmer/issues/new/choose) with `widescreen.log`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Reports from other language versions are especially welcome.
+
+## Building
+
+You need Windows PowerShell, .NET Framework 4.8 and [llvm-mingw](https://github.com/mstorsjo/llvm-mingw).
 
 ```powershell
-.\build.ps1 -CC C:\llvm-mingw\bin\i686-w64-mingw32-gcc.exe
+.\build.ps1 -CC C:\llvm-mingw\bin\i686-w64-mingw32-gcc.exe   # dist\ModernVirtualFarm-Setup.exe
 ```
 
-The result is `dist\VirtualFarmWidescreen-Setup.exe`.
+| File | Contents |
+|---|---|
+| `src/d3d8.c` | Direct3D 8 stand-in: game patches, window, projection, mouse, frame pacing |
+| `src/anim.c` | smooth scaling and animation blending |
+| `src/test.c` | hidden scripted test mode, never in releases |
+| `installer/Program.cs` | installer, layout changes, fonts |
+| `installer/Art.cs` | reads the game's pictures and makes them wider |
+| `patches/layout.txt` | where buttons and panels move |
 
 ## Legal
 
-The code is under the [MIT licence](LICENSE). This is a fan project, not affiliated with or endorsed by the game's developers or publishers. All game names and assets belong to their owners. Please don't upload the generated `widescreen.pack`, because it contains artwork derived from the game.
+This is an unofficial fan project, not connected with the makers or publishers of the game. The game, its names and
+the artwork in the screenshots belong to their owners. The mod's own code is under the [MIT license](LICENSE).
+Please do not share the generated `widescreen.pack`, because it contains artwork from the game.
+
+## Po polsku
+
+Dzięki temu modowi zagrasz w *Super Farmera* (*Virtual Farm*) z 2008 roku na Windows 11 na szerokim ekranie, w pełnej
+rozdzielczości i z płynniejszymi animacjami.
+
+1. Pobierz `ModernVirtualFarm-Setup.exe` z [najnowszego wydania](https://github.com/explay/modern-virtual-farm-super-farmer/releases/latest).
+2. Uruchom go, wskaż folder z plikiem `VirtualFarm.exe` i kliknij **Install**.
+3. Włącz grę tak jak zwykle.
+
+Aby usunąć mod, uruchom instalator ponownie i kliknij **Uninstall**. Zapisy gry pozostają bez zmian.

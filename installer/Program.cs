@@ -10,8 +10,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Virtual Farm Widescreen installer")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyTitle("Modern Virtual Farm installer")]
+[assembly: AssemblyVersion("1.0.0.0")]
 
 class Packs : IDisposable
 {
@@ -260,7 +260,7 @@ static class Program
 
         public Window()
         {
-            Text = "Virtual Farm Widescreen";
+            Text = "Modern Virtual Farm";
             ClientSize = new System.Drawing.Size(494, 146);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;

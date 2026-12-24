@@ -1,0 +1,25 @@
+name: Bug report
+description: Something does not work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happens?
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Game title and language
+      placeholder: Super Farmer, Polish
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Windows version, graphics card, monitor
+      placeholder: Windows 11, Radeon RX 9070 XT, 2560x1440 at 170 Hz
+  - type: textarea
+    attributes:
+      label: widescreen.log
+      description: Set Log=1 in widescreen.ini, repeat the problem, and paste the file from the game folder.
+      render: text

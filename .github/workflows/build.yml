@@ -26,7 +26,7 @@ jobs:
         run: ./build.ps1 -CC $env:CC
       - uses: actions/upload-artifact@v4
         with:
-          name: VirtualFarmWidescreen-Setup
+          name: ModernVirtualFarm-Setup
           path: dist/*.exe
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -34,6 +34,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $hash = (Get-FileHash dist/VirtualFarmWidescreen-Setup.exe).Hash.ToLower()
-          gh release create $env:GITHUB_REF_NAME dist/VirtualFarmWidescreen-Setup.exe --title $env:GITHUB_REF_NAME --notes "SHA-256: $hash"
+          $hash = (Get-FileHash dist/ModernVirtualFarm-Setup.exe).Hash.ToLower()
+          $log = [IO.File]::ReadAllText("$PWD/CHANGELOG.md")
+          $part = [regex]::Match($log, '(?s)\r?\n## [^\n]*\n(.*?)(?=\n## |$)').Groups[1].Value.Trim()
+          "$part`n`nSHA-256 of the installer: $hash" | Set-Content notes.md
+          gh release create $env:GITHUB_REF_NAME dist/ModernVirtualFarm-Setup.exe --title "Modern Virtual Farm (Super Farmer) $($env:GITHUB_REF_NAME.TrimStart('v'))" --notes-file notes.md
           if ($LASTEXITCODE) { throw 'Release failed' }
