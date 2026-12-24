@@ -36,12 +36,22 @@ def check(hwnd, _):
     return True
 
 
+class Memory(C.Structure):
+    _fields_ = [('cb', W.DWORD), ('faults', W.DWORD)] + [(n, C.c_size_t) for n in (
+        'PeakWorkingSet', 'WorkingSet', 'a', 'b', 'c', 'd', 'Pagefile', 'PeakPagefile')]
+
+
+mem = Memory(cb=C.sizeof(Memory))
+memory = C.WinDLL('kernel32').K32GetProcessMemoryInfo
+memory.argtypes = [W.HANDLE, C.c_void_p, W.DWORD]
 end = time.time() + limit
 while proc.poll() is None:
     user32.EnumWindows(check, 0)
+    memory(int(proc._handle), C.byref(mem), mem.cb)
     if visible or time.time() > end:
         proc.kill()
         print('VISIBLE WINDOW, killed' if visible else 'timeout, killed')
         break
     time.sleep(0.02)
 print('exit 0x%x' % (proc.wait() & 0xffffffff))
+print('peak memory %d MB' % (mem.PeakPagefile >> 20))

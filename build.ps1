@@ -12,6 +12,6 @@ $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 & $csc /nologo /optimize /target:winexe /out:dist\ModernVirtualFarm-Setup.exe `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll `
     /resource:build\d3d8.dll,d3d8.dll /resource:patches\layout.txt,layout.txt /resource:installer\widescreen.ini,widescreen.ini `
-    installer\Program.cs installer\Art.cs
+    installer\Program.cs installer\Art.cs installer\Enhance.cs
 if ($LASTEXITCODE) { throw 'Installer build failed' }
 Get-FileHash dist\ModernVirtualFarm-Setup.exe | Format-List Hash

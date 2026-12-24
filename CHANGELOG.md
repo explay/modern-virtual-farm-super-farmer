@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1
+
+- Cleaner pictures: characters, buildings, crops, buttons and backgrounds have less JPEG noise and smooth outlines, at twice the resolution
+- The installer lets the game use up to 4 GB of memory; uninstalling restores the original `VirtualFarm.exe`
+
 ## 1.0.1
 
 - Fixed a brief double image when a character turns around

@@ -6,7 +6,8 @@ Modern Virtual Farm makes the 2008 farm game **Virtual Farm** (Melesta, Alawar),
 run properly on current PCs: real widescreen, 1440p and 4K, your monitor's full refresh rate, smoother animation
 and sharper text.
 
-It adds three files next to the game. The original files are never modified.
+It adds a few files next to the game and lets `VirtualFarm.exe` use up to 4 GB of memory, a single setting in the
+file that uninstalling puts back. No other original file is changed.
 
 [Website](https://explay.github.io/modern-virtual-farm-super-farmer/) | [Strona po polsku](https://explay.github.io/modern-virtual-farm-super-farmer/pl.html) | [Download](https://github.com/explay/modern-virtual-farm-super-farmer/releases/latest)
 
@@ -18,11 +19,12 @@ It adds three files next to the game. The original files are never modified.
 - **Full monitor resolution** in a borderless window, or a normal window of any size
 - **Your monitor's refresh rate**, paced evenly
 - **Smoother animation**: sprite frames are blended live while the game draws
+- **Cleaner pictures**: less JPEG noise and smooth outlines at twice the resolution, in the same art style (no AI)
 - **Sharper text and smooth scaling** instead of blocky pixels
 - **Simple installer** that also uninstalls
 
-You need your own copy of the game; nothing from it is included here. The installer makes the wide artwork on your
-PC from the files you already have.
+You need your own copy of the game; nothing from it is included here. The installer makes the wide and
+cleaned artwork on your PC from the files you already have. This can take a minute or more and needs about 200 MB of disk space.
 
 ## Supported versions
 
@@ -48,7 +50,7 @@ From a command line: `ModernVirtualFarm-Setup.exe /install "C:\Games\Super Farme
 
 ## Uninstall
 
-Run the installer again and click **Uninstall**. Saves are not touched.
+Run the installer again and click **Uninstall**. This also restores `VirtualFarm.exe` exactly. Saves are not touched.
 
 ## Settings
 
@@ -101,6 +103,7 @@ You need Windows PowerShell, .NET Framework 4.8 and [llvm-mingw](https://github.
 | `src/test.c` | hidden scripted test mode, never in releases |
 | `installer/Program.cs` | installer, layout changes, fonts |
 | `installer/Art.cs` | reads the game's pictures and makes them wider |
+| `installer/Enhance.cs` | removes JPEG noise and doubles the resolution |
 | `patches/layout.txt` | where buttons and panels move |
 
 ## Legal

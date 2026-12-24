@@ -1,5 +1,6 @@
 // Installer for the Virtual Farm / Super Farmer widescreen mod.
-// Adds d3d8.dll, widescreen.ini and Data\widescreen.pack. Original files are never changed.
+// Adds d3d8.dll, widescreen.ini and Data\widescreen.pack, and sets the 4 GB flag in
+// VirtualFarm.exe. Uninstalling clears the flag again; no other original file is changed.
 // SPDX-License-Identifier: MIT
 using System;
 using System.Collections.Generic;
@@ -8,10 +9,11 @@ using System.IO.Compression;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Modern Virtual Farm installer")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 class Packs : IDisposable
 {
@@ -34,7 +36,7 @@ class Packs : IDisposable
     {
         ZipArchiveEntry e;
         if (!files.TryGetValue(name, out e)) throw new FileNotFoundException("Missing in game data: " + name);
-        using (Stream s = e.Open()) using (MemoryStream m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
+        lock (this) using (Stream s = e.Open()) using (MemoryStream m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
     }
     public Img Image(string name)
     {
@@ -82,10 +84,10 @@ static class Builder
             log("HUD...");
             Img down = Art.Stretch(p.Image("UI/gameUI/panel_down.jng"),
                 new float[] { 0, 30, 214, 588, 770, 800 }, new float[] { 0, 30, 214 + Side, 588 + Side, Wide - 30, Wide }, Wide);
-            Add(z, "UI/gameUI/panel_down.jng", Art.Resize(down, 2048, 256, 0.5f).ToPng());
+            Add(z, "UI/gameUI/panel_down.jng", Art.Resize(Enhance.Run(down), 2048, 256, 0.2f).ToPng());
             Img up = Art.Stretch(p.Image("UI/gameUI/panel_up.jng"),
                 new float[] { 0, 30, 770, 800 }, new float[] { 0, 30, Wide - 30, Wide }, Wide);
-            Add(z, "UI/gameUI/panel_up.jng", Art.Resize(up, 2048, 128, 0.5f).ToPng());
+            Add(z, "UI/gameUI/panel_up.jng", Art.Resize(Enhance.Run(up), 2048, 128, 0.2f).ToPng());
 
             log("Fonts...");
             foreach (KeyValuePair<string, int> font in Fonts)
@@ -93,9 +95,43 @@ static class Builder
                 Img a = p.Image(font.Key);
                 Add(z, font.Key, Art.Resize(a, a.W * font.Value, a.H * font.Value, 1.5f).ToPng());
             }
+            Pictures(p, z, log);
         }
         if (File.Exists(target)) File.Delete(target);
         File.Move(tmp, target);
+    }
+
+    static readonly HashSet<string> written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Everything not handled above: characters, buildings, crops, icons, buttons.</summary>
+    static void Pictures(Packs p, ZipArchive z, Action<string> log)
+    {
+        // Masks are read as data (click areas), so they stay as they are.
+        HashSet<string> skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string n in p.Names)
+            if (n.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                foreach (Match m in Regex.Matches(p.Text(n), @"\b(?:texture_\w+|lighter_mask|Texture)=""([^""]+)"""))
+                    skip.Add(m.Groups[1].Value.Trim().Replace('\\', '/'));
+        List<string> todo = new List<string>();
+        foreach (string n in p.Names)
+        {
+            string e = Path.GetExtension(n).ToLowerInvariant();
+            if ((e == ".jng" || e == ".dds") && !written.Contains(n) && !skip.Contains(n)
+                && n.IndexOf("mask", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("font", StringComparison.OrdinalIgnoreCase) < 0) todo.Add(n);
+        }
+        int done = 0;
+        ParallelOptions o = new ParallelOptions { MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 6) } /* about 200 MB each */;
+        Parallel.ForEach(todo, o, delegate(string n)
+        {
+            Img i;
+            try { i = p.Image(n); } catch (NotSupportedException) { i = null; }
+            byte[] d = i == null || i.W > 800 || i.H > 800 ? null : Enhance.Run(i).ToPng();
+            lock (z)
+            {
+                if (d != null) Add(z, n, d);
+                if (++done % 10 == 0 || done == todo.Count) log("Pictures " + done + " of " + todo.Count + "...");
+            }
+        });
     }
 
     static Img WidenScene(Img s)
@@ -115,7 +151,7 @@ static class Builder
         return o;
     }
 
-    static void Back(ZipArchive z, string name, Img i) { Add(z, name, Art.Resize(i, 2048, 1024, 0.4f).ToPng()); }
+    static void Back(ZipArchive z, string name, Img i) { Add(z, name, Art.Resize(Enhance.Run(i), 2048, 1024, 0.2f).ToPng()); }
 
     static Dictionary<string, string> Layout(Packs p)
     {
@@ -184,7 +220,9 @@ static class Builder
 
     static void Add(ZipArchive z, string name, byte[] d)
     {
-        using (Stream s = z.CreateEntry(name, CompressionLevel.Optimal).Open()) s.Write(d, 0, d.Length);
+        written.Add(name);
+        bool png = d.Length > 1 && d[0] == 0x89;
+        using (Stream s = z.CreateEntry(name, png ? CompressionLevel.NoCompression : CompressionLevel.Optimal).Open()) s.Write(d, 0, d.Length);
     }
 
     public static byte[] Resource(string name)
@@ -192,6 +230,40 @@ static class Builder
         using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
         using (MemoryStream m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
     }
+}
+
+/// <summary>Lets the 32-bit game use 4 GB of memory: one bit in the exe header.
+/// A small note file remembers that it was us, so uninstalling restores the exact original.</summary>
+static class LargeMemory
+{
+    const string Note = "widescreen-4gb.txt";
+
+    static void Write(string dir, bool on)
+    {
+        string exe = Path.Combine(dir, "VirtualFarm.exe"), note = Path.Combine(dir, Note);
+        if (!on && !File.Exists(note)) return;
+        DateTime time = File.GetLastWriteTimeUtc(exe);
+        using (FileStream f = new FileStream(exe, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+        {
+            byte[] b = new byte[4];
+            f.Position = 0x3c; f.Read(b, 0, 4);
+            int pe = BitConverter.ToInt32(b, 0);
+            f.Position = pe; f.Read(b, 0, 4);
+            if (BitConverter.ToInt32(b, 0) != 0x4550) throw new InvalidDataException("VirtualFarm.exe is damaged.");
+            f.Position = pe + 22;
+            int flags = f.ReadByte();
+            if (((flags & 0x20) != 0) != on)
+            {
+                if (on) File.WriteAllText(note, "The widescreen mod set the 4 GB flag in VirtualFarm.exe.\r\nIts uninstaller uses this file to undo that.\r\n");
+                f.Position = pe + 22;
+                f.WriteByte((byte)(flags ^ 0x20));
+            }
+        }
+        File.SetLastWriteTimeUtc(exe, time);
+        if (!on) File.Delete(note);
+    }
+    public static void Set(string dir) { Write(dir, true); }
+    public static void Restore(string dir) { Write(dir, false); }
 }
 
 static class Program
@@ -213,6 +285,7 @@ static class Program
     {
         if (IsForeignDll(Path.Combine(dir, "d3d8.dll")))
             throw new InvalidOperationException("Another d3d8.dll is already in the game folder. Remove it first.");
+        LargeMemory.Set(dir); // first, so a running game stops the installation before anything is written
         Builder.Build(dir, log);
         File.WriteAllBytes(Path.Combine(dir, "d3d8.dll"), Builder.Resource("d3d8.dll"));
         string ini = Path.Combine(dir, "widescreen.ini");
@@ -222,6 +295,7 @@ static class Program
 
     static void Uninstall(string dir)
     {
+        LargeMemory.Restore(dir);
         foreach (string f in Added)
         {
             string p = Path.Combine(dir, f);
@@ -290,6 +364,7 @@ static class Program
                 string msg = ok;
                 try { job(dir); }
                 catch (UnauthorizedAccessException) { msg = "Access denied. Close the game, or run this installer as administrator."; }
+                catch (IOException e) { msg = e.Message + " Close the game and try again."; }
                 catch (Exception e) { msg = e.Message; }
                 BeginInvoke((Action)delegate { status.Text = msg; install.Enabled = remove.Enabled = true; });
             });

@@ -23,7 +23,8 @@ Some things to know:
 
 - The game draws in an 800x600 space. The mod keeps it and shows x from -133 to 933.
 - Game code is found by byte patterns that must match exactly once. If one does not match, nothing is patched.
-- The game's files on disk must stay untouched; changes go into `Data\widescreen.pack`.
+- Changes go into `Data\widescreen.pack`, never into the game's own packs. The only edit to an original file is the
+  4 GB flag in `VirtualFarm.exe`, and uninstalling must restore the exact original.
 - `src/test.c` is built with `-DVF_TEST`. It runs the game hidden and follows a script; see the top of the file.
 
 Never add game files, or images and fonts taken from them. Screenshots are fine.
